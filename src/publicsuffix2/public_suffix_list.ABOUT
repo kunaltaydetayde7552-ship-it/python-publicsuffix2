@@ -7,5 +7,5 @@ home_url: https://publicsuffix.org/
 
 owner: Mozilla
 copyright: Copyright (c) Mozilla and others
-license: mpl-2.0
-license_text_file: mpl-2.0.LICENSE
+license_expression: mpl-2.0
+license_file: mpl-2.0.LICENSE

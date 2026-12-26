@@ -38,12 +38,53 @@ from __future__ import absolute_import
 from __future__ import print_function
 from __future__ import unicode_literals
 
+import ast
+import io
+import os
 import unittest
 
 import publicsuffix2 as publicsuffix
 
 
 class TestPublicSuffix(unittest.TestCase):
+
+    def test_about_license_keys_match_generator_template(self):
+        repo_root = os.path.dirname(__file__)
+        about_path = os.path.join(
+            repo_root, 'src', 'publicsuffix2', 'public_suffix_list.ABOUT')
+        setup_path = os.path.join(repo_root, 'setup.py')
+
+        with io.open(about_path, encoding='utf-8') as about_file:
+            about_text = about_file.read()
+        with io.open(setup_path, encoding='utf-8') as setup_file:
+            setup_tree = ast.parse(setup_file.read())
+
+        templates = [
+            ast.literal_eval(node.value)
+            for node in ast.walk(setup_tree)
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name)
+                    and target.id == 'ABOUT_TEMPLATE'
+                    for target in node.targets)
+        ]
+        self.assertEqual(1, len(templates))
+        rendered_template = templates[0] % {
+            'version': '2020-01-27T10:24:28',
+            'PSL_URL': 'https://publicsuffix.org/list/public_suffix_list.dat',
+        }
+
+        def license_fields(text):
+            return dict(
+                line.split(': ', 1)
+                for line in text.splitlines()
+                if line.startswith('license'))
+
+        expected = {
+            'license_expression': 'mpl-2.0',
+            'license_file': 'mpl-2.0.LICENSE',
+        }
+        self.assertEqual(expected, license_fields(about_text))
+        self.assertEqual(expected, license_fields(rendered_template))
 
     def test_get_sld_from_empty_list(self):
         psl = publicsuffix.PublicSuffixList([])
